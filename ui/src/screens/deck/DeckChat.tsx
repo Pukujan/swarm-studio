@@ -10,7 +10,8 @@
 // new project, as its kind builds (a website live, an app or a video by its steps), and the build opens here.
 //   "publish to <organization>"       where builds go on GitHub, answered here (web/github.js ownerSay), when the
 //                                     name is the person's account or one of their organizations
-// A talk (the Chat's own) ends in a brief; its Build starts the build here. A new build takes the deck over.
+// A talk (the Chat's own) ends in a brief; its Build starts the build here. A new build takes the deck over. The
+// brief's Brand sheet is opened by the deck, in its canvas's place (brand/ChatSheet.tsx): the chat stays beside it.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { routeMessage } from '@studio/route'
 import { ownerSay } from '@studio/github'
@@ -40,8 +41,9 @@ export type Say = { you: (text: string) => void, bot: (text: string) => void }
 // started here opens in; `commands`, the ones it has; `page`, a page is selected, so words about it change it;
 // `first`, what is selected there takes the words before the build does (true: taken); `fill`, words put in the box;
 // `layerRect`, where a layer is on that screen; `attached`, what goes with the next message (its unsent marks).
-export function DeckChat({ model, picked, onCommand, api = chatApi, room = 'deck', commands = COMMANDS, page = false, first, fill, layerRect, attached }: {
+export function DeckChat({ model, picked, onCommand, onBrandSheet, api = chatApi, room = 'deck', commands = COMMANDS, page = false, first, fill, layerRect, attached }: {
   model: DeckModel, picked: string | null, onCommand: (name: 'play' | 'publish' | 'export' | 'replay') => void, api?: ChatApi,
+  onBrandSheet?: ChatProps['onBrandSheet'],
   room?: 'deck' | 'overview', commands?: ChatCommand[], page?: boolean, first?: (text: string, say: Say) => boolean | Promise<boolean>, fill?: ChatProps['fill'], layerRect?: ChatProps['layerRect'], attached?: ChatProps['attached']
 }) {
   const post = useCallback((path: string, body: unknown) => api(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }), [api])
@@ -136,6 +138,7 @@ export function DeckChat({ model, picked, onCommand, api = chatApi, room = 'deck
       // `blank`). New chat stays where it is: a build just started is not yet known here by its project
       onTalk={t => { setTalk(t); if (t.blank && t.chat && !draft) go({ type: 'draft' }) }}
       onBuild={({ brief, chat, route, kind }) => void build({ brief, route, chat, kind })}
+      onBrandSheet={onBrandSheet}
       onGo={e => void answered(e)}
       onCommand={({ name }) => {
         if (!run) note('err', 'Nothing is built yet.')
