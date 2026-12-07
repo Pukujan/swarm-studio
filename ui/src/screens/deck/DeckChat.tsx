@@ -23,6 +23,7 @@ import { chatApi } from '../../chat/api'
 import { useNav } from '../../nav/NavProvider'
 import { crew } from './crew'
 import { doneSections, type DeckModel, type DeckLine } from './model'
+import { videoAsk, type FilmAsk } from '../video/model'
 
 
 // the commands the deck takes in the chat (web/canvas/loop.js SLASH, the ones this deck has moved)
@@ -30,19 +31,21 @@ const COMMANDS: ChatCommand[] = [
   { name: 'play', what: 'Open the prototype' },
   { name: 'publish', what: 'Publish a live link' },
   { name: 'export', what: 'Export the files' },
-  { name: 'replay', what: 'Watch the build again' }
+  { name: 'replay', what: 'Watch the build again' },
+  { name: 'video', arg: '[prompt]', what: 'Cut a film from a prompt, e.g. a fast trailer, scary but cute' }
 ]
 
 // what the chat's lines are written with by a screen that takes the words itself (`first`)
 export type Say = { you: (text: string) => void, bot: (text: string) => void }
 
 // `api`: the server, with the token (src/chat/api.ts); a story answers from a fixture instead.
+// `onVideo`: `/video [style] [idea]` makes the build's film (web/canvas/loop.js runSlash); the deck's film panel shows it.
 // The Overview draws this chat too (overview/OverviewChat.tsx), with what differs there: `room`, the room a build
 // started here opens in; `commands`, the ones it has; `page`, a page is selected, so words about it change it;
 // `first`, what is selected there takes the words before the build does (true: taken); `fill`, words put in the box;
 // `layerRect`, where a layer is on that screen; `attached`, what goes with the next message (its unsent marks).
-export function DeckChat({ model, picked, onCommand, onBrandSheet, api = chatApi, room = 'deck', commands = COMMANDS, page = false, first, fill, layerRect, attached }: {
-  model: DeckModel, picked: string | null, onCommand: (name: 'play' | 'publish' | 'export' | 'replay') => void, api?: ChatApi,
+export function DeckChat({ model, picked, onCommand, onVideo, onBrandSheet, api = chatApi, room = 'deck', commands = COMMANDS, page = false, first, fill, layerRect, attached }: {
+  model: DeckModel, picked: string | null, onCommand: (name: 'play' | 'publish' | 'export' | 'replay') => void, onVideo?: (ask: FilmAsk) => void, api?: ChatApi,
   onBrandSheet?: ChatProps['onBrandSheet'],
   room?: 'deck' | 'overview', commands?: ChatCommand[], page?: boolean, first?: (text: string, say: Say) => boolean | Promise<boolean>, fill?: ChatProps['fill'], layerRect?: ChatProps['layerRect'], attached?: ChatProps['attached']
 }) {
@@ -140,8 +143,9 @@ export function DeckChat({ model, picked, onCommand, onBrandSheet, api = chatApi
       onBuild={({ brief, chat, route, kind }) => void build({ brief, route, chat, kind })}
       onBrandSheet={onBrandSheet}
       onGo={e => void answered(e)}
-      onCommand={({ name }) => {
+      onCommand={({ name, arg }) => {
         if (!run) note('err', 'Nothing is built yet.')
+        else if (name === 'video' && commands.some(c => c.name === 'video') && onVideo) onVideo(videoAsk(arg))
         else if (commands.some(c => c.name === name)) onCommand(name as 'play' | 'publish' | 'export' | 'replay')
         else note('err', `/${name} is not a command here. Try ${commands.map(c => `/${c.name}`).join(', ').replace(/, ([^,]*)$/, ' or $1')}.`)
       }} />
