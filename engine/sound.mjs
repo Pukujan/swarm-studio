@@ -199,16 +199,16 @@ export async function mix({ ffmpeg, env, video, musicFile, voices = [], fx = [],
   for (const x of hits) args.push('-i', x.file)
   const f = []
   const m = musicFile ? 1 : null, first = musicFile ? 2 : 1, fxFirst = first + lines.length
-  lines.forEach((v, i) => f.push(`[${first + i}]aformat=sample_rates=44100:channel_layouts=stereo,adelay=delays=${Math.round(v.at * 1000)}:all=1,volume=1.6[v${i}]`))
+  lines.forEach((v, i) => f.push(`[${first + i}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,adelay=delays=${Math.round(v.at * 1000)}:all=1,volume=1.6[v${i}]`))
   if (lines.length) f.push(`${lines.map((_, i) => `[v${i}]`).join('')}amix=inputs=${lines.length}:normalize=0:duration=longest[vo]`)
   const gate = silence.length ? `,${silence.map(([a, b]) => `volume=enable='between(t,${a.toFixed(3)},${b.toFixed(3)})':volume=0`).join(',')}` : ''
   let bed = null
   if (m !== null && lines.length) {
-    f.push('[vo]asplit[vk][vm]', `[${m}]aformat=sample_rates=44100:channel_layouts=stereo,volume=0.8${gate}[mu]`, '[mu][vk]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=400[md]', '[md][vm]amix=inputs=2:normalize=0:duration=first[bed]')
+    f.push('[vo]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit[vk][vm]', `[${m}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=0.8${gate}[mu]`, '[mu][vk]sidechaincompress=threshold=0.02:ratio=6:attack=30:release=400[md]', '[md][vm]amix=inputs=2:normalize=0:duration=first[bed]')
     bed = '[bed]'
-  } else if (m !== null) { f.push(`[${m}]aformat=sample_rates=44100:channel_layouts=stereo${gate}[bed]`); bed = '[bed]' }
+  } else if (m !== null) { f.push(`[${m}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo${gate}[bed]`); bed = '[bed]' }
   else if (lines.length) bed = '[vo]'
-  hits.forEach((x, i) => f.push(`[${fxFirst + i}]aformat=sample_rates=44100:channel_layouts=stereo,adelay=delays=${Math.round(x.at * 1000)}:all=1,volume=${x.gain ?? 0.9}[x${i}]`))
+  hits.forEach((x, i) => f.push(`[${fxFirst + i}]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,adelay=delays=${Math.round(x.at * 1000)}:all=1,volume=${x.gain ?? 0.9}[x${i}]`))
   if (!bed && !hits.length) return false
   const ins = [bed, ...hits.map((_, i) => `[x${i}]`)].filter(Boolean)
   f.push(ins.length > 1 ? `${ins.join('')}amix=inputs=${ins.length}:normalize=0:duration=${bed ? 'first' : 'longest'},${LOUD}[out]` : `${ins[0]}${LOUD}[out]`)
